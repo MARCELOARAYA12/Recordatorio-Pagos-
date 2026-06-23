@@ -461,6 +461,11 @@ const IcLink = p => /*#__PURE__*/React.createElement(Svg, p, /*#__PURE__*/React.
 }), /*#__PURE__*/React.createElement("path", {
   d: "M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"
 }));
+const IcEdit = p => /*#__PURE__*/React.createElement(Svg, p, /*#__PURE__*/React.createElement("path", {
+  d: "M12 20h9"
+}), /*#__PURE__*/React.createElement("path", {
+  d: "M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"
+}));
 const clp = n => new Intl.NumberFormat("es-CL", {
   style: "currency",
   currency: "CLP",
@@ -533,6 +538,7 @@ function App() {
   const [error, setError] = useState(null);
   const [filtro, setFiltro] = useState("activos");
   const [openAdd, setOpenAdd] = useState(false);
+  const [editando, setEditando] = useState(null);
   const [openCfg, setOpenCfg] = useState(false);
   const [perm, setPerm] = useState(typeof Notification !== "undefined" ? Notification.permission : "unsupported");
 
@@ -624,6 +630,7 @@ function App() {
       merge: true
     }).catch(() => {});
   };
+  const editar = (id, campos) => updateDoc(doc(db, "pagos", id), campos).catch(e => setError(e.message));
   const FILTROS = [{
     k: "activos",
     l: "Pendientes"
@@ -829,7 +836,8 @@ function App() {
     key: p.id,
     p: p,
     onPagar: () => togglePagado(p),
-    onEliminar: () => eliminar(p)
+    onEliminar: () => eliminar(p),
+    onEditar: () => setEditando(p)
   })))), /*#__PURE__*/React.createElement("p", {
     style: {
       textAlign: "center",
@@ -850,6 +858,10 @@ function App() {
   })), "Datos compartidos y guardados en la nube")), openAdd && /*#__PURE__*/React.createElement(Modal, {
     onClose: () => setOpenAdd(false),
     onSave: agregar
+  }), editando && /*#__PURE__*/React.createElement(Modal, {
+    inicial: editando,
+    onClose: () => setEditando(null),
+    onSave: campos => editar(editando.id, campos)
   }), openCfg && /*#__PURE__*/React.createElement(Ajustes, {
     cfg: cfg,
     guardarCfg: guardarCfg,
@@ -923,7 +935,8 @@ function Stat({
 function Fila({
   p,
   onPagar,
-  onEliminar
+  onEliminar,
+  onEditar
 }) {
   const e = estado(p),
     m = META[e],
@@ -1052,6 +1065,22 @@ function Fila({
     }
   }, /*#__PURE__*/React.createElement(IcLink, {
     size: 15
+  })), /*#__PURE__*/React.createElement("button", {
+    onClick: onEditar,
+    title: "Editar",
+    className: "tap",
+    style: {
+      width: 30,
+      height: 30,
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "center",
+      borderRadius: 8,
+      color: C.muted,
+      border: `1px solid ${C.line}`
+    }
+  }, /*#__PURE__*/React.createElement(IcEdit, {
+    size: 14
   })), /*#__PURE__*/React.createElement("button", {
     onClick: onPagar,
     title: p.pagado ? "Marcar pendiente" : "Marcar pagado",
@@ -1213,14 +1242,15 @@ function Sheet({
 }
 function Modal({
   onClose,
-  onSave
+  onSave,
+  inicial
 }) {
-  const [desc, setDesc] = useState("");
-  const [monto, setMonto] = useState("");
-  const [fecha, setFecha] = useState(masDias(7));
-  const [cat, setCat] = useState("proveedor");
-  const [recurrente, setRecurrente] = useState(false);
-  const [link, setLink] = useState("");
+  const [desc, setDesc] = useState(inicial ? inicial.desc : "");
+  const [monto, setMonto] = useState(inicial ? String(inicial.monto) : "");
+  const [fecha, setFecha] = useState(inicial ? inicial.fecha : masDias(7));
+  const [cat, setCat] = useState(inicial ? inicial.cat : "proveedor");
+  const [recurrente, setRecurrente] = useState(inicial ? !!inicial.recurrente : false);
+  const [link, setLink] = useState(inicial && inicial.link ? inicial.link : "");
   const valido = desc.trim() && Number(monto) > 0 && fecha;
   const guardar = () => {
     if (!valido) return;
@@ -1233,13 +1263,13 @@ function Modal({
       cat,
       recurrente,
       link: url,
-      pagado: false
+      pagado: inicial ? !!inicial.pagado : false
     });
     onClose();
   };
   return /*#__PURE__*/React.createElement(Sheet, {
     onClose: onClose,
-    title: "Nuevo pago"
+    title: inicial ? "Editar pago" : "Nuevo pago"
   }, /*#__PURE__*/React.createElement("div", {
     style: {
       display: "flex",
@@ -1321,7 +1351,7 @@ function Modal({
       fontWeight: 600,
       cursor: valido ? "pointer" : "not-allowed"
     }
-  }, "Guardar pago"));
+  }, inicial ? "Guardar cambios" : "Guardar pago"));
 }
 function Ajustes({
   cfg,
