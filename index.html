@@ -456,6 +456,11 @@ const IcCloud = p => /*#__PURE__*/React.createElement(Svg, p, /*#__PURE__*/React
 }), /*#__PURE__*/React.createElement("path", {
   d: "M12 12v8"
 }));
+const IcLink = p => /*#__PURE__*/React.createElement(Svg, p, /*#__PURE__*/React.createElement("path", {
+  d: "M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"
+}), /*#__PURE__*/React.createElement("path", {
+  d: "M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"
+}));
 const clp = n => new Intl.NumberFormat("es-CL", {
   style: "currency",
   currency: "CLP",
@@ -1028,7 +1033,26 @@ function Fila({
       gap: 6,
       marginLeft: 4
     }
-  }, /*#__PURE__*/React.createElement("button", {
+  }, p.link && /*#__PURE__*/React.createElement("a", {
+    href: p.link,
+    target: "_blank",
+    rel: "noopener noreferrer",
+    title: "Ir al link de pago",
+    className: "tap",
+    style: {
+      width: 30,
+      height: 30,
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "center",
+      borderRadius: 8,
+      background: C.rail,
+      color: "#fff",
+      textDecoration: "none"
+    }
+  }, /*#__PURE__*/React.createElement(IcLink, {
+    size: 15
+  })), /*#__PURE__*/React.createElement("button", {
     onClick: onPagar,
     title: p.pagado ? "Marcar pendiente" : "Marcar pagado",
     className: "tap",
@@ -1196,15 +1220,19 @@ function Modal({
   const [fecha, setFecha] = useState(masDias(7));
   const [cat, setCat] = useState("proveedor");
   const [recurrente, setRecurrente] = useState(false);
+  const [link, setLink] = useState("");
   const valido = desc.trim() && Number(monto) > 0 && fecha;
   const guardar = () => {
     if (!valido) return;
+    let url = link.trim();
+    if (url && !/^https?:\/\//i.test(url)) url = "https://" + url;
     onSave({
       desc: desc.trim(),
       monto: Number(monto),
       fecha,
       cat,
       recurrente,
+      link: url,
       pagado: false
     });
     onClose();
@@ -1271,7 +1299,14 @@ function Modal({
     type: "checkbox",
     checked: recurrente,
     onChange: e => setRecurrente(e.target.checked)
-  }), "Pago mensual recurrente")), /*#__PURE__*/React.createElement("button", {
+  }), "Pago mensual recurrente"), /*#__PURE__*/React.createElement(Field, {
+    label: "Link de pago (opcional)"
+  }, /*#__PURE__*/React.createElement("input", {
+    style: inputStyle,
+    value: link,
+    onChange: e => setLink(e.target.value),
+    placeholder: "https://..."
+  }))), /*#__PURE__*/React.createElement("button", {
     onClick: guardar,
     disabled: !valido,
     className: "tap",
